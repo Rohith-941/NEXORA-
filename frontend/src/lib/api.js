@@ -1,0 +1,78 @@
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+
+async function request(path, options = {}) {
+  const token = sessionStorage.getItem('nexora_token')
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
+  })
+
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`
+    try {
+      const body = await response.json()
+      message = body.detail || message
+    } catch {}
+    throw new Error(message)
+  }
+
+  if (response.status === 204) return null
+  return response.json()
+}
+
+export async function getHealth() {
+  try {
+    return await request('/api/health')
+  } catch {
+    return { status: 'offline', service: 'NEXORA API' }
+  }
+}
+
+export function registerUser(payload) {
+  return request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function loginUser(payload) {
+  return request('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function getCurrentUser() {
+  return request('/api/auth/me')
+}
+
+export function logoutUser() {
+  return request('/api/auth/logout', { method: 'POST' })
+}
+
+export function getAgents() {
+  return request('/api/agents')
+}
+
+export function createAgent(payload) {
+  return request('/api/agents', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateAgentStatus(id, status) {
+  return request(`/api/agents/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
+}
+
+export function deleteAgent(id) {
+  return request(`/api/agents/${id}`, { method: 'DELETE' })
+}
