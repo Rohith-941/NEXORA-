@@ -33,3 +33,6 @@ dist/
 # Backup files
 *.backup
 *.bak
+
+# Python virtual environments
+.venv*/

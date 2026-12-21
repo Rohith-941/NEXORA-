@@ -76,3 +76,21 @@ export function updateAgentStatus(id, status) {
 export function deleteAgent(id) {
   return request(`/api/agents/${id}`, { method: 'DELETE' })
 }
+
+export function sendChatMessage(message, agent = 'auto') {
+  return request('/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({ message, agent }),
+  })
+}
+
+export function getEmployees() {
+  return request('/api/auth/admin/employees')
+}
+
+export function createEmployee(payload) {
+  return request('/api/auth/admin/employees', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}

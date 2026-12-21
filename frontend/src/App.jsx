@@ -9,6 +9,9 @@ import Sidebar from './components/Sidebar'
 import Topbar from './components/Topbar'
 import Dashboard from './pages/Dashboard'
 import Agents from './pages/Agents'
+import AIChat from './pages/AIChat'
+import EmployeeDashboard from './pages/EmployeeDashboard'
+import Employees from './pages/Employees'
 import Auth from './pages/Auth'
 
 import {
@@ -185,6 +188,11 @@ export default function App() {
     }
   }, [])
 
+  function handleAuthenticated(authenticatedUser) {
+    setUser(authenticatedUser)
+    setActive('Overview')
+  }
+
   async function handleLogout() {
     try {
       await logoutUser()
@@ -202,12 +210,12 @@ export default function App() {
   }
 
   if (!user) {
-    return <Auth onAuthenticated={setUser} />
+    return <Auth onAuthenticated={handleAuthenticated} />
   }
 
   return (
     <div className="app-shell">
-      <Sidebar active={active} onNavigate={setActive} />
+      <Sidebar active={active} onNavigate={setActive} user={user} onLogout={handleLogout} />
 
       <main className="main-area">
         <Topbar
@@ -218,9 +226,15 @@ export default function App() {
         />
 
         {active === 'Overview' ? (
-          <Dashboard onNavigate={setActive} />
+          user.role === 'admin'
+            ? <Dashboard onNavigate={setActive} user={user} />
+            : <EmployeeDashboard user={user} onNavigate={setActive} />
+        ) : active === 'Employees' && user.role === 'admin' ? (
+          <Employees />
         ) : active === 'AI Agents' ? (
           <Agents />
+        ) : active === 'AI Chat' ? (
+          <AIChat />
         ) : (
           <Placeholder page={active} onNavigate={setActive} />
         )}

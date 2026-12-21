@@ -7,7 +7,12 @@ import { registerUser, loginUser, getCurrentUser } from '../lib/api'
 
 export default function Auth({ onAuthenticated }) {
   const [mode, setMode] = useState('login')
+  const [selectedRole, setSelectedRole] = useState('employee')
   const [name, setName] = useState('')
+  const [employeeId, setEmployeeId] = useState('')
+  const [phone, setPhone] = useState('')
+  const [department, setDepartment] = useState('')
+  const [designation, setDesignation] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -21,13 +26,25 @@ export default function Auth({ onAuthenticated }) {
 
     try {
       if (mode === 'register') {
-        await registerUser({ name, email, password })
+        await registerUser({
+          name, email, password,
+          employee_id: employeeId,
+          phone, department, designation
+        })
       }
 
       const result = await loginUser({ email, password })
       sessionStorage.setItem('nexora_token', result.access_token)
 
       const user = await getCurrentUser()
+
+      if (mode === 'login' && user.role !== selectedRole) {
+        sessionStorage.removeItem('nexora_token')
+        throw new Error(
+          `This account is registered as ${user.role}. Please select the correct login type.`
+        )
+      }
+
       onAuthenticated(user)
     } catch (err) {
       sessionStorage.removeItem('nexora_token')
@@ -78,6 +95,27 @@ export default function Auth({ onAuthenticated }) {
           </button>
         </div>
 
+        {mode === 'login' && (
+          <div className="auth-role-select">
+            <p>Choose your workspace</p>
+            <div className="auth-tabs">
+              <button
+                type="button"
+                className={selectedRole === 'admin' ? 'active' : ''}
+                onClick={() => { setSelectedRole('admin'); setError('') }}
+              >
+                <ShieldCheck size={15} /> Administrator
+              </button>
+              <button
+                type="button"
+                className={selectedRole === 'employee' ? 'active' : ''}
+                onClick={() => { setSelectedRole('employee'); setError('') }}
+              >
+                <UserRound size={15} /> Employee
+              </button>
+            </div>
+          </div>
+        )}
         <form className="auth-form" onSubmit={handleSubmit}>
           {mode === 'register' && (
             <label className="auth-field">
@@ -96,6 +134,26 @@ export default function Auth({ onAuthenticated }) {
             </label>
           )}
 
+          {mode === 'register' && (
+            <>
+              <label className="auth-field">
+                <span>Employee ID</span>
+                <input value={employeeId} onChange={e => setEmployeeId(e.target.value)} placeholder="e.g. NX-1001" minLength={2} required />
+              </label>
+              <label className="auth-field">
+                <span>Phone number</span>
+                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Enter phone number" minLength={7} required />
+              </label>
+              <label className="auth-field">
+                <span>Department</span>
+                <input value={department} onChange={e => setDepartment(e.target.value)} placeholder="e.g. Cybersecurity" minLength={2} required />
+              </label>
+              <label className="auth-field">
+                <span>Job designation</span>
+                <input value={designation} onChange={e => setDesignation(e.target.value)} placeholder="e.g. Security Analyst" minLength={2} required />
+              </label>
+            </>
+          )}
           <label className="auth-field">
             <span>Email address</span>
             <div className="auth-input-wrap">

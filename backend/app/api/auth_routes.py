@@ -34,10 +34,18 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
             detail="Email already registered."
         )
 
+    if db.query(User).filter(User.employee_id == payload.employee_id.strip()).first():
+        raise HTTPException(status_code=409, detail="Employee ID already registered.")
+
     user = User(
         name=payload.name.strip(),
         email=email,
         hashed_password=hash_password(payload.password),
+        role="employee",
+        employee_id=payload.employee_id.strip(),
+        phone=payload.phone.strip(),
+        department=payload.department.strip(),
+        designation=payload.designation.strip(),
     )
 
     db.add(user)
@@ -108,3 +116,55 @@ def get_profile(user: User = Depends(get_current_user)):
 @router.post("/logout")
 def logout(user: User = Depends(get_current_user)):
     return {"message": "Logged out successfully."}
+
+
+def require_admin(user: User = Depends(get_current_user)):
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access required."
+        )
+    return user
+
+
+@router.get("/admin/employees", response_model=list[UserResponse])
+def list_employees(
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return db.query(User).filter(User.role == "employee").order_by(User.id.desc()).all()
+
+
+@router.post("/admin/employees", response_model=UserResponse, status_code=201)
+def create_employee(
+    payload: RegisterRequest,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    email = payload.email.strip().lower()
+
+    existing = db.query(User).filter(User.email == email).first()
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="Email already registered."
+        )
+
+    if db.query(User).filter(User.employee_id == payload.employee_id.strip()).first():
+        raise HTTPException(status_code=409, detail="Employee ID already registered.")
+
+    employee = User(
+        name=payload.name.strip(),
+        email=email,
+        hashed_password=hash_password(payload.password),
+        role="employee",
+        employee_id=payload.employee_id.strip(),
+        phone=payload.phone.strip(),
+        department=payload.department.strip(),
+        designation=payload.designation.strip(),
+    )
+
+    db.add(employee)
+    db.commit()
+    db.refresh(employee)
+    return employee
