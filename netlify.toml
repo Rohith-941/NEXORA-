@@ -1,0 +1,12 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# The site is the Vite + React app in frontend/. Paths below are relative to it.
+[build]
+  base = "frontend"
+  # Installs from the lockfile first: preview builds can start without
+  # frontend/node_modules, and then `vite` is not found.
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
